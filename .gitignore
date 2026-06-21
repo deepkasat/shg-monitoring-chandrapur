@@ -1,0 +1,12 @@
+# Backend
+SHG.Api/bin/
+SHG.Api/obj/
+SHG.Api/appsettings.json
+
+# Frontend
+shg-frontend/node_modules/
+shg-frontend/dist/
+
+# OS
+.DS_Store
+Thumbs.db
