@@ -78,7 +78,7 @@ const Dashboard = () => {
   },
   {
    label: 'Total Members',
-   value: (summary?.TotalMembers || 0).toLocaleString('en-IN'),
+   value: (summary?.totalMembers || 0).toLocaleString('en-IN'),
    icon: <Users size={22} />,
    color: '#16a34a',
    bg: '#f0fdf4',
@@ -141,12 +141,12 @@ const Dashboard = () => {
      <p style={styles.heroSubtitle}>
       chandrapur District, Maharashtra — Real-time monitoring of Self Help Groups across all 15 talukas
      </p>
-     {(!user || user.role == 'GeneralUser') && (
+     {(!user || user.role === 'GeneralUser') && (
       <Link to="/shgs" style={styles.heroBtn}>
        View All SHGs → 
       </Link>
      )}
-     {(user?.role == 'Admin' || user?.role === 'Officer') && (
+     {(user?.role === 'Admin' || user?.role === 'Officer') && (
       <div style={styles.heroBtns}>
        <Link to="/shgs" style={styles.heroBtn}>View All SHGs</Link>
        <Link to="/shgs/add" style={styles.heroBtnSecondary}>+ Add new SHG</Link>
@@ -161,7 +161,7 @@ const Dashboard = () => {
      <div style={styles.heroStatDivider} />
      <div style={styles.heroStat}>
       <div style={styles.heroStatNum}>
-       {(summary?.TotalMembers || 0).toLocaleString('en-IN')}
+       {(summary?.totalMembers || 0).toLocaleString('en-IN')}
       </div>
       <div style={styles.heroStatLabel}>Women Members</div>
      </div>
@@ -176,7 +176,7 @@ const Dashboard = () => {
    {/* KPI Cards */}
    <div style={styles.kpiGrid}>
     {kpiCards.map((card, i) => (
-     <div key={i} style={{ ...styles.kpiCard, borderTop: '4px solid ${card.color' }}>
+     <div key={i} style={{ ...styles.kpiCard, borderTop: `4px solid ${card.color}` }}>
       <div style={{ ...styles.kpiIcon, background: card.bg, color: card.color}}>
        {card.icon}
       </div>
@@ -234,7 +234,8 @@ const Dashboard = () => {
         cy="50%"
         outerRadius={100}
         label={({ activity, percent }) =>
-         `${activity} (${(percent * 100).toFixed(0)}%)` 
+          percent > 0.05 ? 
+         `${activity} (${(percent * 100).toFixed(0)}%)` : ''
         }
         labelLine={false}
        >
@@ -357,15 +358,17 @@ const Dashboard = () => {
       <span style={styles.chartSubtitle}>Performance grading of SHGs</span>
      </div>
      <ResponsiveContainer width="100%" height={280}>
-      <PieChart>
+      <PieChart >
        <Pie
         data={gradeChartData}
         dataKey="value"
         nameKey="name"
-        cx="50"
-        cy="50"
-        outerRadius={100}
-        label={({ name, value }) => `${name}: ${value}` }
+        cx="50%"
+        cy="50%"
+        outerRadius={85}
+        label={({ name, value, percent }) => 
+          percent > 0.05 ? `${name}: ${value}` : '' 
+        }
        >
         {gradeChartData.map((entry, index) => (
          <Cell 
@@ -377,7 +380,7 @@ const Dashboard = () => {
        <Tooltip 
         contentStyle={{ borderRadius: '8px', fontSize: '13px' }}
        />
-       <legend />
+       <Legend />
       </PieChart>
      </ResponsiveContainer>
     </div>
