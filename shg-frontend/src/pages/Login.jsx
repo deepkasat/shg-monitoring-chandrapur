@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import API from "../services/api";
 import { isAuthenticated } from "../utils/auth";
 import { ArrowLeft } from 'lucide-react';
@@ -11,9 +11,28 @@ const Login = () => {
  const [ error, setError ] = useState('');
  const [ loading, setLoading ] = useState(false);
 
+const [searchParams] = useSearchParams();
+const justLoggedOut = searchParams.get('loggedOut') === 'true';
+
+const sessionExpired = (() => {
+  const expired = localStorage.getItem('sessionExpired');
+  console.log('sessionExpired from localStorage:', expired);
+  if (expired) {
+    localStorage.removeItem('sessionExpired');
+    return true;
+  }
+  return false;
+})();
+
+const [showExpired] = useState(sessionExpired);
+const [showLoggedOut, setShowLoggedOut] = useState(justLoggedOut);
+
  useEffect(() => {
-  if (isAuthenticated()) window.location.href = '/';
- }, [navigate]);
+  if(showLoggedOut) {
+   const timer = setTimeout(() => setShowLoggedOut(false), 3000);
+   return () => clearTimeout(timer);
+  }
+ }, [showLoggedOut]);
 
  const handleLogin = async (e) => {
   e.preventDefault();
@@ -31,6 +50,7 @@ const Login = () => {
    window.location.href = '/';;
   } catch (err) {
    setError(err.response?.data?.message || 'Invalid username or password');
+   setTimeout(() => setError(''), 3000);
   } finally {
    setLoading(false);
   }
@@ -86,6 +106,18 @@ const Login = () => {
        Sign in to manage SHG records
       </p>
      </div>
+
+     {showLoggedOut && (
+       <div style={styles.successBox}>
+         ✓ Logged out successfully. See you soon!
+       </div>
+     )}
+
+     {showExpired && (
+       <div style={styles.warningBox}>
+         ⏱️ Your session has expired. Please login again.
+       </div>
+     )}
 
      {error && (
       <div style={styles.errorBox}>
@@ -322,6 +354,26 @@ const styles = {
   borderTop: '1px solid #f1f5f9',
   paddingTop: '20px',
  },
+
+ successBox: { 
+  background: '#f0fdf4', 
+  border: '1px solid #bbf7d0', 
+  color: '#16a34a', 
+  padding: '12px 16px', 
+  borderRadius: '8px', 
+  marginBottom: '16px', 
+  fontSize: '13px' 
+ },
+
+warningBox: { 
+ background: '#fffbeb', 
+ border: '1px solid #fde68a', 
+ color: '#92400e', 
+ padding: '12px 16px', 
+ borderRadius: '8px', 
+ marginBottom: '16px', 
+ fontSize: '13px' 
+},
 };
 
 export default Login;

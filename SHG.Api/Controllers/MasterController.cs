@@ -151,5 +151,40 @@ namespace SHG.Api.Controllers
             _context.SaveChanges();
             return Ok(new { message = "Bank deleted successfully..!!" });
         }
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("talukas/all")]
+        public IActionResult GetAllTalukas()
+        {
+            var talukas = _context.Talukas
+                .OrderBy(t => t.Name)
+                .ToList();
+            return Ok(talukas);
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("activities/all")]
+        public IActionResult GetAllActivities()
+        {
+            var activities = _context.Activities
+                .OrderBy(a => a.Name)
+                .ToList();
+            return Ok(activities);
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPut("banks/{id}/toggle")]
+        public IActionResult ToggleBank(int id)
+        {
+            var bank = _context.Banks.Find(id);
+
+            if (bank == null)
+            {
+                return NotFound(new { message = "Bank Not Found" });
+            }
+            bank.IsActive = !bank.IsActive;
+            _context.SaveChanges();
+            return Ok(new { isActive = bank.IsActive });
+        }
     }
 }

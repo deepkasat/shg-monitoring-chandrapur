@@ -19,6 +19,7 @@ import API from '../services/api';
 import { getUser, getUserRole, getUserTaluka } from '../utils/auth';
 import { useMaster } from '../hooks/useMaster';
 import { GRADES } from '../utils/constants';
+import { SkeletonRow } from '../components/Skeleton';
 
 const Shglist = () => {
  const navigate = useNavigate();
@@ -32,6 +33,10 @@ const Shglist = () => {
  const [ successMsg, setSuccessMsg ] = useState('');
  const [ globalFilter, setGlobalFilter ] = useState('');
  const [ showFilters, setShowFilters ] = useState(false);
+ 
+const { talukas: activeTalukas } = useMaster();
+const isTalukaActive = role === 'Admin' ||
+  activeTalukas.some(t => t.name === userTaluka && t.isActive);
 
  // Filter states
  const [ filters, setFilters ] = useState({
@@ -258,14 +263,15 @@ const Shglist = () => {
      </p>
     </div>
     <div style={styles.headerActions}>
-     {(role === 'Admin' || role === 'Officer') && (
-      <button
-       style={styles.btnPrimary}
-       onClick={() => navigate('/shgs/add')}
-      >
-       <Plus size={16} />
-       Add SHG
+     {(role === 'Admin' || role === 'Officer') && isTalukaActive && (
+      <button style={styles.btnPrimary} onClick={() => navigate('/shgs/add')}>
+        <Plus size={16} />
       </button>
+     )}
+     {role === 'Officer' && !isTalukaActive && (
+      <span style={{ padding: '8px 14px', background: '#fef2f2', color: '#dc2626', borderRadius: '8px', fontSize: '13px', fontWeight: '500' }}>
+        ⚠️ Your taluka is deactivated
+      </span>
      )}
      <button 
       style={styles.btnSecondary}
@@ -382,8 +388,8 @@ const Shglist = () => {
    {/* Table */}
    <div style={styles.tableCard}>
     { loading ? (
-     <div style={styles.loadingBox}>
-      <p>Loading SHG data...</p>
+     <div style={{ padding: '8px' }}>
+      {[...Array(8)].map((_,i) => <SkeletonRow key={i} cols={7} />)}
      </div>
     ) : data.length === 0 ? (
      <div style={styles.emptyBox}>

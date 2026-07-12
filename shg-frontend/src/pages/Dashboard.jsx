@@ -9,6 +9,8 @@ import { Users, IndianRupee, Building2, MapPin, TrendingUp, Award } from "lucide
 import API from "../services/api";
 import { getUser } from "../utils/auth";
 import { CHART_COLORS, GRADE_COLORS } from '../utils/constants';
+import { useMaster } from '../hooks/useMaster';
+import { SkeletonCard, SkeletonChart, SkeletonTable } from "../components/Skeleton";
 
 const Dashboard = () => {
  const [ summary, setSummary ] = useState(null);
@@ -20,20 +22,23 @@ const Dashboard = () => {
  const [ loading, setLoading ] = useState(true);
 
  const user = getUser();
+ const [selectedTaluka, setSelectedTaluka] = useState('');
+ const { talukas } = useMaster();
 
  useEffect(() => {
   fetchAll();
- }, []);
+ }, [selectedTaluka]);
 
  const fetchAll = async() => {
   try {
+   const params = selectedTaluka ? `?taluka=${encodeURIComponent(selectedTaluka)}` : '';
    const [s, t, a, b, y, g] = await Promise.all([
-    API.get('/analytics/summary'),
-    API.get('/analytics/taluka-wise'),
-    API.get('/analytics/activity-wise'),
-    API.get('/analytics/bank-wise'),
-    API.get('/analytics/year-wise'),
-    API.get('/analytics/grade-wise'),
+    API.get(`/analytics/summary${params}`),
+    API.get(`/analytics/taluka-wise${params}`),
+    API.get(`/analytics/activity-wise${params}`),
+    API.get(`/analytics/bank-wise${params}`),
+    API.get(`/analytics/year-wise${params}`),
+    API.get(`/analytics/grade-wise${params}`),
    ]);
    setSummary(s.data);
    setTalukaData(t.data);
@@ -57,10 +62,27 @@ const Dashboard = () => {
 
  if(loading) {
   return (
-   <div style={styles.loadingContainer}>
-    <div style={styles.loadingSpinner}>⏳</div>
-    <p style={styles.loadingText}>Loading Dashboard...</p>
-   </div>
+    <div style={styles.container}>
+      {/* Hero skeleton */}
+      <div style={{ background: '#1e3a5f', borderRadius: '16px', padding: '36px', height: '180px' }} />
+
+      {/* KPI Skeletons */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+        {[...Array(6)].map((_,i) => <SkeletonCard key={i} />)}
+      </div>
+
+      {/* chart Skeletons */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        <SkeletonChart />
+        <SkeletonChart />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        <SkeletonChart />
+        <SkeletonChart />
+      </div>
+
+      <SkeletonTable />
+    </div>
   );
  }
 
@@ -129,6 +151,21 @@ const Dashboard = () => {
   value: g.count,
  }));
 
+ const EmptyChart = ({ message = 'No data available' }) => (
+  <div style={{
+    height: '240px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    color: '#94a3b8',
+    gap: '8px',
+  }}>
+    <div style={{ fontSize: '32px' }}>📊</div>
+    <p style={{ fontSize: '13px', fontWeight: '500' }}>{message}</p>
+    <p style={{ fontSize: '12px' }}>Add SHGs to see analytics</p>
+  </div>
+ );
+
  return (
   <div style={styles.container}>
 
@@ -146,12 +183,44 @@ const Dashboard = () => {
        View All SHGs → 
       </Link>
      )}
-     {(user?.role === 'Admin' || user?.role === 'Officer') && (
-      <div style={styles.heroBtns}>
-       <Link to="/shgs" style={styles.heroBtn}>View All SHGs</Link>
-       <Link to="/shgs/add" style={styles.heroBtnSecondary}>+ Add new SHG</Link>
-      </div>
-     )}
+     {(user?.role === 'Admin' || user?.role === 'Officer') && (() => {
+      const isTalukaActive = user.role === 'Admin' ||
+        talukas.some(t => t.name === user.taluka && t.isActive);
+        return(
+          <div style={styles.heroBtns}>
+            <Link to="/shgs" style={styles.heroBtn}>View All SHGs</Link>
+            { isTalukaActive && (
+              <Link to="/shgs/add" style={styles.heroBtnSecondary}>+ Add new SHG</Link>
+            ) }
+            { !isTalukaActive && user.role === 'Officer' && (
+              <span style={styles.talukaDeactivatedMsg}>
+                ⚠️ Your taluka is deactivated
+              </span>
+            ) }
+          </div>
+        );
+     })()}
+     {/* Taluka filter - visible to all */}
+     <div style={styles.heroFilter}>
+      <select
+        style={styles.heroFilterSelect}
+        value={selectedTaluka}
+        onChange={e => setSelectedTaluka(e.target.value)}
+      >
+        <option value="">📊 All Talukas — District View</option>
+        {talukas.map(t => (
+          <option key={t.id} value={t.name}>📍 {t.name}</option>
+        ))}
+      </select>
+      { selectedTaluka && (
+        <button
+          style={styles.clearFilterBtn}
+          onClick={() => setSelectedTaluka('')}
+        >
+          ✕ Clear Filter
+        </button>
+      ) }
+     </div>
     </div>
     <div style={styles.heroStats}>
      <div style={styles.heroStat}>
@@ -198,7 +267,8 @@ const Dashboard = () => {
       <h3 style={styles.chartTitle}>SHGs by Talukas</h3>
       <span style={styles.chartSubtitle}>Distribution across 15 talukas</span>
      </div>
-     <ResponsiveContainer width="100%" height={280}>
+     {talukaData.length === 0 ? <EmptyChart message="No     talukas data available" /> : (
+      <ResponsiveContainer width="100%" height={280}>
       <BarChart data={talukaData} margin={{ top: 5, right: 10, left: 0, bottom: 60 }}>
        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
        <XAxis 
@@ -216,6 +286,7 @@ const Dashboard = () => {
        <Bar dataKey="count" fill="#1e3a5f" radius={[4, 4, 0, 0]} />
       </BarChart>
      </ResponsiveContainer>
+     )}
     </div>
 
     {/* Activity-wise Pie Chart */}
@@ -224,7 +295,8 @@ const Dashboard = () => {
       <h3 style={styles.chartTitle}>Activities / Products</h3>
       <span style={styles.chartSubtitle}>SHG Distribution by activity type</span>
      </div>
-     <ResponsiveContainer width="100%" height={280}>
+     {activityData.length === 0 ? <EmptyChart message="No Activity Data Available" /> : (
+      <ResponsiveContainer width="100%" height={280}>
       <PieChart>
        <Pie
         data={activityData}
@@ -252,6 +324,7 @@ const Dashboard = () => {
        />
       </PieChart>
      </ResponsiveContainer>
+     )}
     </div>
 
    </div>
@@ -265,7 +338,8 @@ const Dashboard = () => {
       <h3 style={styles.chartTitle}>SHG Formation Overs Years</h3>
       <span style={styles.chartSubtitle}>Growth trend of SHG Formation</span>
      </div>
-     <ResponsiveContainer width="100%" height={280}>
+     {yearData.length === 0 ? <EmptyChart message="No Year data available" /> : (
+      <ResponsiveContainer width="100%" height={280}>
       <LineChart data={yearData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
        <XAxis dataKey="year" tick={{ fontSize: 11 }} />
@@ -284,6 +358,7 @@ const Dashboard = () => {
        />
       </LineChart>
      </ResponsiveContainer>
+     )}
     </div>
 
     {/* Bank Linked Pie Chart */}
@@ -292,7 +367,8 @@ const Dashboard = () => {
       <h3 style={styles.chartTitle}>Bank Linkage Status</h3>
       <span style={styles.chartSubtitle}>Percentage of Bank-Linked SHGs</span>
      </div>
-     <ResponsiveContainer width="100%" height={280}>
+     {(bankLinkData[0].value === 0 && bankLinkData[1].value === 0) ? <EmptyChart message="No Bank Linkage data available" /> : (
+      <ResponsiveContainer width="100%" height={280}>
       <PieChart>
        <Pie
         data={bankLinkData}
@@ -315,6 +391,7 @@ const Dashboard = () => {
        <Legend />
       </PieChart>
      </ResponsiveContainer>
+     )}
     </div>
 
    </div>
@@ -328,7 +405,8 @@ const Dashboard = () => {
       <h3 style={styles.chartTitle}>Loan Distribution by Bank</h3>
       <span style={styles.chartSubtitle}>Total Loan Amount per Bank</span>
      </div>
-     <ResponsiveContainer width="100%" height={280}>
+     {bankData.length === 0 ? <EmptyChart message="No Bank Loan data available" /> : (
+      <ResponsiveContainer width="100%" height={280}>
       <BarChart data={bankData} margin={{ top: 5, right: 10, left: 20, bottom: 60 }}>
        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
        <XAxis 
@@ -349,6 +427,7 @@ const Dashboard = () => {
        <Bar dataKey="totalLoan" fill="#7c3aed" radius={[4, 4, 0, 0]} />
       </BarChart>
      </ResponsiveContainer>
+     )}
     </div>
 
     {/* Grade Distribution Pie */}
@@ -357,7 +436,8 @@ const Dashboard = () => {
       <h3 style={styles.chartTitle}>SHG Grade Distribution</h3>
       <span style={styles.chartSubtitle}>Performance grading of SHGs</span>
      </div>
-     <ResponsiveContainer width="100%" height={280}>
+     {gradeChartData.length === 0 ? <EmptyChart message="No Grade wise classification of SHG available" /> : (
+      <ResponsiveContainer width="100%" height={280}>
       <PieChart >
        <Pie
         data={gradeChartData}
@@ -383,6 +463,7 @@ const Dashboard = () => {
        <Legend />
       </PieChart>
      </ResponsiveContainer>
+     )}
     </div>
 
    </div>
@@ -451,10 +532,15 @@ const styles = {
   gap: '24px',
   flexWrap: 'wrap',
  },
+
  heroContent: { flex: 1 },
+
  heroTitle: { fontSize: '24px', fontWeight: '800', marginBottom: '10px', lineHeight: 1.3 },
+
  heroSubtitle: { fontSize: '14px', color: '#bfdbfe', marginBottom: '20px', lineHeight: 1.6 },
+
  heroBtns: { display: 'flex', gap: '12px', flexWrap: 'wrap' },
+
  heroBtn: {
   display: 'inline-block',
   padding: '10px 20px',
@@ -464,6 +550,7 @@ const styles = {
   fontSize: '14px',
   fontWeight: '600',
  },
+
  heroBtnSecondary: {
   display: 'inline-block',
   padding: '10px 20px',
@@ -474,16 +561,23 @@ const styles = {
   fontWeight: '600',
   border: '1px solid rgba(255,255,255,0.3)',
  },
+
  heroStats: { display: 'flex', alignItems: 'center', gap: '24px', flexShrink: 0 },
+
  heroStat: { textAlign: 'center' },
+
  heroStatNum: { fontSize: '36px', fontWeight: '800', color: 'white' },
+
  heroStatLabel: { fontSize: '12px', color: '#93c5fd', marginTop: '4px' },
+
  heroStatDivider: { width: '1px', height: '50px', background: 'rgba(255,255,255,0.2)' },
+
  kpiGrid: {
   display: 'grid',
   gridTemplateColumns: 'repeat(3, 1fr)',
   gap: '16px',
  },
+
  kpiCard: {
   background: 'white',
   borderRadius: '12px',
@@ -493,6 +587,7 @@ const styles = {
   gap: '16px',
   boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
  },
+
  kpiIcon: {
   width: '48px',
   height: '48px',
@@ -502,37 +597,62 @@ const styles = {
   justifyContent: 'center',
   flexShrink: 0,
  },
+
  kpiContent: { flex: 1, minWidth: 0 },
+
  kpiLabel: { fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' },
+
  kpiValue: { fontSize: '22px', fontWeight: '800', lineHeight: 1.2 },
+
  kpiSub: { fontSize: '11px', color: '#94a3b8', marginTop: '2px' },
+
  chartsRow: { 
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))',
   gap: '20px',
  },
+
  chartCard: {
   background: 'white',
   borderRadius: '12px',
   padding: '20px',
   boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
  },
+
  chartHeader: { marginBottom: '16px' },
+
  chartTitle: { fontSize: '15px', fontWeight: '700', color: '#1e293b' },
+
  chartSubtitle: { fontSize: '12px', color: '#94a3b8' },
+
  tableCard: {
   background: 'white',
   borderRadius: '12px',
   padding: '20px',
   boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
  },
+
  tableWrapper: { overflowX: 'auto', marginTop: '12px' },
+
  table: { width: '100%', borderCollapse: 'collapse' },
+
  thead: { background: '#1e3a5f' },
+
  th: { padding: '12px 16px', textAlign: 'left', fontSize: '12px', fontWeight: '700', color: 'white', letterSpacing: '0.5px' },
+
  trEven: { background: 'white' },
+
  trOdd: { background: '#f8fafc' },
+
  td: { padding: '12px 16px', fontSize: '13px', color: '#374151', borderBottom: '1px solid #f1f5f9' },
+
+ talukaDeactivatedMsg: { background: 'rgba(220,38,38,0.2)', color: '#fca5a5', padding: '8px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: '500' },
+
+ heroFilter: { display: 'flex', alignItems: 'center', gap: '10px', marginTop: '16px', flexWrap: 'wrap' },
+
+heroFilterSelect: { padding: '8px 14px', borderRadius: '8px', border: 'none', fontSize: '13px', fontWeight: '500', background: 'white', color: '#1e293b', outline: 'none', cursor: 'pointer', minWidth: '220px' },
+
+clearFilterBtn: { padding: '8px 12px', background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '8px', fontSize: '12px', cursor: 'pointer', fontWeight: '600' },
 };
 
 export default Dashboard;

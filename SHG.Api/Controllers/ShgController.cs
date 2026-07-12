@@ -81,6 +81,14 @@ namespace SHG.Api.Controllers
     shg.Taluka = userTaluka!;
    }
 
+   // check if taluka is active
+   var taluka = _context.Talukas
+        .FirstOrDefault(t => t.Name == shg.Taluka && t.IsActive);
+
+   if (taluka == null)
+    return BadRequest(new { message = $"Taluka '{shg.Taluka}' is currently deactivated. Please contact the administrator." });
+
+
    shg.CreatedAt = DateTime.UtcNow;
    shg.CreatedBy = username!;
    shg.IsActive = true;
@@ -110,6 +118,16 @@ namespace SHG.Api.Controllers
    if (role == "Officer" && shg.Taluka != userTaluka)
    {
     return Forbid();
+   }
+
+   // check if taluka is active (for officer)
+   if (role == "Officer")
+   {
+    var taluka = _context.Talukas
+        .FirstOrDefault(t => t.Name == userTaluka && t.IsActive);
+
+    if (taluka == null)
+     return BadRequest(new { message = $"Your taluka '{userTaluka}' is currently deactivated. Please contact the administrator." });
    }
 
    shg.Name = updatedShg.Name;

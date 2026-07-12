@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   ArrowLeft, Pencil, Trash2, Printer,
   MapPin, Users, Phone, User, Building2,
@@ -11,6 +11,7 @@ import { getUserRole, getUserTaluka } from '../utils/auth';
 const ShgDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const role = getUserRole();
   const userTaluka = getUserTaluka();
 
@@ -90,9 +91,25 @@ const ShgDetail = () => {
   return (
     <div style={styles.container}>
 
+    <style>{`
+      @media print {
+        body * { visibility: hidden; }
+        .print-area, .print-area * { visibility: visible; }
+        .print-area {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          width: 100% !important;
+          box-shadow: none !important;
+          margin: 0 !important;
+          padding: 20px !important;
+        }
+      }
+    `}</style>      
+
       {/* Top Bar */}
       <div style={styles.topBar}>
-        <button style={styles.backBtn} onClick={() => navigate('/shgs')}>
+        <button style={styles.backBtn} onClick={() => navigate(-1)}>
           <ArrowLeft size={16} />
           Back to SHG List
         </button>
@@ -122,7 +139,7 @@ const ShgDetail = () => {
       </div>
 
       {/* Main Card */}
-      <div style={styles.mainCard}>
+      <div style={styles.mainCard} className="print-area">
 
         {/* Header */}
         <div style={styles.cardHeader}>
@@ -368,7 +385,7 @@ const styles = {
 
   statusBadge: { padding: '6px 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '600' },
 
-  infoGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0', padding: '0' },
+  infoGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0', padding: '0' },
 
   section: { padding: '24px', borderRight: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9' },
 

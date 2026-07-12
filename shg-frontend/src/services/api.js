@@ -20,7 +20,11 @@ API.interceptors.response.use(
   if(error.response?.status === 401) {
    localStorage.removeItem('token');
    localStorage.removeItem('user');
-   window.location.href = '/login';
+   // store msg to show on login page
+   localStorage.setItem('sessionExpired', 'true');
+   setTimeout(() => {
+    window.location.href = '/login';
+   }, 100);
   }
   return Promise.reject(error);
  }

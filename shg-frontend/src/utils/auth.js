@@ -33,7 +33,8 @@ export const getUserTaluka = () => {
 };
 
 export const logout = () => {
+ if (!window.confirm('Are you sure you want to logout?')) return;
  localStorage.removeItem('token');
  localStorage.removeItem('user');
- window.location.href = '/login';
+ window.location.href = '/login?loggedOut=true';
 };

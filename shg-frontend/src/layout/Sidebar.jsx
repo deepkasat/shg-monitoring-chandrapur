@@ -1,17 +1,26 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { getUser, logout, getUserRole } from '../utils/auth';
 import {
   LayoutDashboard, Users, BarChart3, FileText,
   LogOut, UserCog, Database, Key, List, X
 } from 'lucide-react';
+import { useState, useEffect } from "react";
+import API from '../services/api';
 
 const Sidebar = ({ open, isMobile, onClose }) => {
   const user = getUser();
   const role = getUserRole();
+  const [ shgCount, setShgCount ] = useState(null);
+
+  useEffect(() => {
+    API.get('/analytics/summary')
+    .then(res => setShgCount(res.data.totalShgs))
+    .catch(() => {});
+  }, []);
 
   const navItems = [
     { to: '/', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
-    { to: '/shgs', icon: <List size={20} />, label: 'SHG List' },
+    { to: '/shgs', icon: <List size={20} />, label: 'SHG List', badge: shgCount },
     { to: '/analytics', icon: <BarChart3 size={20} />, label: 'Analytics' },
     { to: '/reports', icon: <FileText size={20} />, label: 'Reports' },
   ];
@@ -41,6 +50,7 @@ const Sidebar = ({ open, isMobile, onClose }) => {
     >
       <span style={styles.navIcon}>{item.icon}</span>
       {open && <span style={styles.navLabel}>{item.label}</span>}
+      {open && item.badge !== null && item.badge !== undefined && (<span style={styles.navBadge}>{item.badge}</span>)}
     </NavLink>
   );
 
@@ -106,11 +116,11 @@ const Sidebar = ({ open, isMobile, onClose }) => {
                 <div style={styles.userAvatar}>
                   {user.fullName?.charAt(0) || 'U'}
                 </div>
-                <div>
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={styles.userName}>{user.fullName}</div>
                   <div style={styles.userRole}>
                     {user.role}{user.taluka ? ` — ${user.taluka}` : ''}
-                  </div>
+                  </div>                  
                 </div>
               </div>
             )}
@@ -270,6 +280,17 @@ const styles = {
     fontSize: '13px',
     fontWeight: '600',
   },
+  navBadge: {
+    marginLeft: 'auto',
+    background: '#f97316',
+    color: 'white',
+    fontSize: '10px',
+    fontWeight: '700',
+    padding: '2px 6px',
+    borderRadius: '10px',
+    minWidth: '18px',
+    textAlign: 'center',
+},
 };
 
 export default Sidebar;

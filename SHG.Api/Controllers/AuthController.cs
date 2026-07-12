@@ -159,7 +159,7 @@ namespace SHG.Api.Controllers
 
   [Authorize(Roles = "Admin")]
   [HttpPut("users/{id}/reset-password")]
-  public IActionResult ResetPassword(int id, [FromBody] string newPassword)
+  public IActionResult ResetPassword(int id, [FromBody] ChangePasswordDto dto)
   {
    var user = _context.Users.Find(id);
 
@@ -168,7 +168,12 @@ namespace SHG.Api.Controllers
     return NotFound(new { message = "User not found" });
    }
 
-   user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+   if (dto.NewPassword.Length < 8)
+   {
+    return BadRequest(new { message = "Password must be at least 8 characters" });
+   }
+
+   user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
 
    _context.SaveChanges();
 
